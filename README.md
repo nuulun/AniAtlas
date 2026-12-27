@@ -43,18 +43,18 @@ See [Project proposal](docs/01-project-proposal.md) and [Evidence of relevance](
 
 ## Current status
 
-**Defense 1 / probationary period 1 (tag `prob-period-1`), 24 October 2026.**
+**Stage 2: PA2 Design & MTR Working Full-Stack Prototype (tags `pa2`, `mtr`).**
 
 | Deliverable | Status |
 |---|---|
-| Proposal, literature review, system and technology comparison | Done |
-| User interviews (3 viewers), findings and requirement changes | Done; more interviews planned |
-| Requirements with priorities, acceptance criteria and traceability | Done |
-| System context, use case, component diagrams and data model | Done (component diagram is a draft) |
-| Clickable React prototype | Done; usability test planned |
-| Verification plan | Done; all automated tests planned, none executed yet |
-| Supervisor feedback log | Done, see [Section 11](docs/11-supervisor-feedback.md) |
-| Backend and frontend skeleton, Docker, CI | Not started; planned for pre-defense 2 |
+| Proposal, literature review, system and technology comparison | Done (`prob-period-1`) |
+| Requirements, ISO/IEC/IEEE 29148 & 42010 standards check, 4 ADRs | Done (`pa2`) |
+| Refined PA2 diagrams (Component v2, ER v2, Deployment, Sync/Quota) | Done (`pa2`) |
+| Weekly project plan, effort estimates, sprint plan & financial risk register | Done (`pa2`) |
+| Backend Modular Monolith (Spring Boot 3.4, Java 21, PostgreSQL 16, Flyway `V1`–`V3`) | Done (`74` real indie titles, `366` verified episodes) |
+| Frontend React 18 + Vite + TypeScript SPA (8 pages, official YouTube embed, light/dark) | Done (`4/4` Vitest, `6/6` Playwright E2E) |
+| Automated tests & CI (`Testcontainers`, `WireMock`, `Vitest`, `Playwright`, GitHub Actions) | Done (`25/25` passing, `64.08%` JaCoCo line coverage) |
+| Offline RecSys (≥ 20 users), k6 10k-title load test, OWASP ZAP, SUS usability study | Planned (Weeks 7–8, archived in `tests/results/`) |
 
 ## Technologies
 
@@ -80,28 +80,48 @@ Java 21 · Spring Boot 3 · PostgreSQL 16 · Flyway · React + Vite (React Route
 | 9 | [Verification and evaluation plan](docs/09-verification-plan.md) |
 | 10 | [Project management and risks](docs/10-project-management.md) |
 | 11 | [Supervisor feedback](docs/11-supervisor-feedback.md) |
+| 12 | [Standards compliance check (ISO 29148 / 42010 / RK laws)](docs/12-standards-check.md) |
+| 13 | [Weekly project plan, effort estimate & financial risk register](docs/13-project-plan-and-risks.md) |
+| 14 | [PA2 architecture addendum & PoC evidence](docs/14-architecture-addendum-pa2.md) |
+| ADRs | [Architecture Decision Records (ADR-001..004)](docs/adr/README.md) |
+| AI Log | [AI Use Log & Disclosure Statement](docs/ai-log.md) |
+| Submissions | [PA2 Word packages](docs/pa2/) · [MTR Progress Reports & Oral Prep](docs/mtr/) |
 
 ## Repository structure
 
 ```
-backend/            Spring Boot service              (stage 2)
-frontend/           React client                     (stage 2)
-tests/              automated tests, evaluation data (stage 2+)
-docs/               sections 1–11 of the documentation
-diagrams/src/       editable diagram sources (.mmd Mermaid, .dot Graphviz)
-diagrams/export/    PNG/SVG exports
-prototype/          clickable React prototype (Vite)
-.env.example        configuration template (no real secrets)
+backend/            Spring Boot 3.4 modular monolith (Java 21, Flyway V1–V3, Testcontainers)
+frontend/           React 18 + Vite + TypeScript + Tailwind SPA + Nginx reverse proxy
+tests/e2e/          Playwright E2E acceptance suite (UC-1, 3, 5, 6, 8, 10, NFR-5)
+tests/load/         k6 performance benchmark script (NFR-1: p95 < 500 ms at 10k titles)
+tests/recsys-eval/  Python 5-split offline recommender evaluation (TF-IDF vs Popularity/Random)
+tests/results/      Raw archived benchmark & usability results for thesis Chapter 4
+docs/               Documentation sections 1–14, ADRs, AI log, PA2 & MTR reports
+diagrams/src/       Editable diagram sources (.mmd Mermaid, .dot Graphviz)
+diagrams/export/    High-resolution PNG/SVG exports
+prototype/          Early interactive React prototype (stage 1)
+docker-compose.yml  One-command 3-container stack (frontend :5173, backend :8080, db :5432)
+.env.example        Configuration template (never commit real .env)
 ```
 
 ## Setup, run and test
 
-Instructions will be added with the first runnable code (stage 2). Planned:
-
 ```bash
-cp .env.example .env      # fill in YOUTUBE_API_KEY etc.
-docker compose up --build
-./backend/mvnw test
+# 1. Configure environment (copy template and optionally add YOUTUBE_API_KEY)
+cp .env.example .env
+
+# 2. Start full stack (PostgreSQL 16 + Spring Boot :8080 + React/Nginx :5173)
+docker compose up --build -d
+# Web UI:     http://localhost:5173
+# Swagger UI: http://localhost:8080/swagger-ui.html
+# Local demo accounts (password: password123):
+#   viewer@aniatlas.local | author@aniatlas.local | moderator@aniatlas.local
+
+# 3. Run automated tests
+cd backend && mvn test -B                         # 15/15 JUnit + WireMock + PostgreSQL 16 Testcontainers + JaCoCo
+cd frontend && npm test -- --run && npm run build # 4/4 Vitest + TypeScript build
+cd tests/e2e && npx playwright test               # 6/6 live browser E2E (requires stack running on :5173)
+python tests/recsys-eval/evaluate.py --smoke      # 5-split offline RecSys smoke evaluation
 ```
 
 ## Contribution workflow
