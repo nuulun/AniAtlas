@@ -11,17 +11,26 @@ build/
 *.jar
 !**/maven-wrapper.jar
 
-# Node
+# Node & Frontend
 node_modules/
 dist/
 .vite/
+*.tsbuildinfo
 
-# IDE / OS
+# E2E & Test Reports
+playwright-report/
+test-results/
+blob-report/
+__pycache__/
+.pytest_cache/
+
+# IDE / OS / Office temp
 .idea/
 .vscode/
 *.iml
 .DS_Store
 Thumbs.db
+~$*
 
 # Logs
 *.log
