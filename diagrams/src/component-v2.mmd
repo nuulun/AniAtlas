@@ -1,0 +1,54 @@
+%% Component Diagram (PA2 Implementation-Aligned) — AniAtlas
+flowchart LR
+    subgraph Browser["Client Browser (Responsive 375px–1440px)"]
+        FE["<b>React 18 + Vite SPA</b><br/><small>Home, Catalog, Title, Compare,<br/>MyLists, Submit, Moderation, Auth</small>"]
+        PL["<b>YouTubePlayer</b><br/><small>youtube-nocookie.com/embed<br/>+ unavailable fallback</small>"]
+    end
+
+    subgraph Edge["Frontend Container (Nginx 1.27)"]
+        NGX["<b>Nginx Reverse Proxy</b><br/><small>Static SPA + /api/* proxy</small>"]
+    end
+
+    subgraph Backend["Backend Container — Spring Boot 3.4 (Java 21)"]
+        API["<b>REST API & OpenAPI</b><br/><small>Controllers, Bean Validation,<br/>GlobalExceptionHandler, Swagger UI</small>"]
+        AUTH["<b>Auth & RBAC Module</b><br/><small>Spring Security, JJWT (HS256),<br/>BCrypt, USER / AUTHOR / MODERATOR</small>"]
+        CAT["<b>Catalogue Module</b><br/><small>Titles, Seasons, Episodes, Compare,<br/>tsvector + pg_trgm Search</small>"]
+        ACT["<b>User Activity Module</b><br/><small>Ratings (1–10), Reviews, Lists,<br/>Episode Progress, Notifications (FR-20)</small>"]
+        AGG["<b>Aggregation Module</b><br/><small>URL Parser, Data API v3 Client,<br/>Caffeine Cache, Quota Guard (&lt;9000/day),<br/>Moderation & Scheduled Sync</small>"]
+        REC["<b>Recommendation Module</b><br/><small>TF-IDF Cosine Engine, Mean-Centered<br/>Profile, Top-2 Explanations, Cold Start</small>"]
+        PERS["<b>Persistence Layer</b><br/><small>Spring Data JPA + Flyway Migrations</small>"]
+    end
+
+    DB[("<b>PostgreSQL 16</b><br/><small>GIN tsvector, pg_trgm,<br/>12 relational tables</small>")]
+    YTAPI["<b>YouTube Data API v3</b><br/><small>playlists / playlistItems / videos<br/>(1 unit per call, 50-ID batch)</small>"]
+    YTP["<b>YouTube Embed Servers</b><br/><small>Direct video stream to browser<br/>(0 bytes hosted by AniAtlas)</small>"]
+
+    FE -- "HTTPS REST/JSON + Bearer JWT" --> NGX
+    NGX -- "HTTP /api/*" --> API
+    FE --> PL
+    PL -- "IFrame embed" --> YTP
+    API --> AUTH
+    API --> CAT
+    API --> ACT
+    API --> AGG
+    API --> REC
+    REC -- "reads ratings, lists, prefs" --> ACT
+    REC -- "reads published titles & tags" --> CAT
+    AGG -- "creates/updates titles & episodes" --> CAT
+    AGG -- "notifies watchers on new ep" --> ACT
+    AUTH --> PERS
+    CAT --> PERS
+    ACT --> PERS
+    AGG --> PERS
+    REC --> PERS
+    PERS -- "JDBC" --> DB
+    AGG -- "HTTPS + API Key" --> YTAPI
+
+    classDef ext fill:#6c757d,stroke:#495057,color:#fff
+    classDef comp fill:#eef4fb,stroke:#1168bd,color:#000
+    classDef edge fill:#fff3cd,stroke:#997404,color:#000
+    classDef db fill:#e8f5e9,stroke:#2e7d32,color:#000
+    class YTAPI,YTP ext
+    class FE,PL,API,AUTH,CAT,ACT,AGG,REC,PERS comp
+    class NGX edge
+    class DB db

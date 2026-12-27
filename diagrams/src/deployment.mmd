@@ -1,0 +1,36 @@
+%% Deployment Diagram (Docker Compose Stack) — AniAtlas
+flowchart TB
+    subgraph UserDevice["User Browser"]
+        Browser["Desktop (1440px) / Mobile (375px)"]
+    end
+
+    subgraph Host["Docker Host (docker compose up)"]
+        subgraph Net["aniatlas-net (Docker Bridge Network)"]
+            FE["<b>frontend</b><br/>nginx:1.27-alpine<br/>Port 5173 -&gt; 80<br/>Built React 18 SPA + /api proxy"]
+            BE["<b>backend</b><br/>eclipse-temurin:21-jre-alpine<br/>Non-root user, Port 8080<br/>Spring Boot 3.4 + Flyway + Caffeine<br/>Healthcheck: /actuator/health"]
+            DB[("<b>db</b><br/>postgres:16-alpine<br/>Port 5432<br/>Volume: pgdata<br/>Healthcheck: pg_isready")]
+        end
+        ENV[".env (untracked)<br/>DB_PASSWORD, JWT_SECRET,<br/>YOUTUBE_API_KEY"]
+    end
+
+    subgraph External["External Google / YouTube Services"]
+        YTAPI["YouTube Data API v3<br/>googleapis.com/youtube/v3"]
+        YTEMBED["YouTube IFrame Player<br/>youtube-nocookie.com/embed"]
+    end
+
+    Browser -- "HTTP :5173" --> FE
+    Browser -- "HTTPS Direct Video Stream" --> YTEMBED
+    FE -- "HTTP /api/* -> backend:8080" --> BE
+    BE -- "JDBC :5432" --> DB
+    ENV -. "env vars" .-> BE
+    ENV -. "env vars" .-> DB
+    BE -- "HTTPS (API Key, <=9000 units/day)" --> YTAPI
+
+    classDef node fill:#eef4fb,stroke:#1168bd,color:#000
+    classDef db fill:#e8f5e9,stroke:#2e7d32,color:#000
+    classDef ext fill:#6c757d,stroke:#495057,color:#fff
+    classDef sec fill:#fff3cd,stroke:#997404,color:#000
+    class FE,BE,Browser node
+    class DB db
+    class YTAPI,YTEMBED ext
+    class ENV sec

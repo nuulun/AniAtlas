@@ -1,0 +1,31 @@
+%% Sequence Diagram: Scheduled YouTube Sync, Quota Guard & Watcher Notification (FR-8, FR-14, FR-20, NFR-3)
+sequenceDiagram
+    participant SCH as Spring @Scheduled Sync
+    participant AGG as AggregationService
+    participant Q as YoutubeQuotaTracker
+    participant YT as YouTube Data API v3
+    participant DB as PostgreSQL 16
+    participant ACT as ActivityService
+
+    SCH->>AGG: syncApprovedTitles()
+    AGG->>DB: find APPROVED titles with seasons
+    loop For each season with source_playlist_id
+        AGG->>Q: consume(1, "playlistItems.list")
+        alt Daily quota >= 9000 units
+            Q-->>AGG: throw 503 QUOTA_EXCEEDED
+            AGG-->>SCH: halt sync safely until next day
+        else Quota available
+            Q->>DB: upsert youtube_quota_usage (+1)
+            AGG->>YT: GET playlistItems.list (maxResults=50)
+            YT-->>AGG: video IDs
+            AGG->>Q: consume(ceil(N/50), "videos.list")
+            AGG->>YT: GET videos.list (50-ID batches)
+            YT-->>AGG: duration, status.embeddable, availability
+            AGG->>DB: mark missing/deleted episodes available=false (FR-8)
+            opt New episodes discovered
+                AGG->>DB: insert new EPISODE rows
+                AGG->>ACT: notifyWatchersOfNewEpisodes(titleId, count)
+                ACT->>DB: insert NOTIFICATION for WATCHING users (FR-20)
+            end
+        end
+    end
