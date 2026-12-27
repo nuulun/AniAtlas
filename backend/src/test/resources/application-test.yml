@@ -1,0 +1,10 @@
+spring:
+  flyway:
+    enabled: true
+aniatlas:
+  jwt:
+    secret: test-jwt-secret-key-for-aniatlas-integration-tests-minimum-32-bytes
+  youtube:
+    api-key: test-wiremock-api-key
+    daily-quota-limit: 9000
+    sync-enabled: false
