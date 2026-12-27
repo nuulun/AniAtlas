@@ -1,0 +1,114 @@
+%% ER Diagram (PA2 Implementation-Aligned, V1__init_schema.sql) — AniAtlas
+erDiagram
+    TITLE ||--o{ SEASON : has
+    SEASON ||--o{ EPISODE : contains
+    TITLE }o--o{ GENRE : title_genre
+    TITLE }o--o{ TAG : title_tag
+    TITLE }o--o{ AUTHOR : title_author
+    APP_USER ||--o{ RATING : submits
+    APP_USER ||--o{ REVIEW : writes
+    APP_USER ||--o{ LIST_ENTRY : tracks
+    APP_USER }o--o{ GENRE : user_preferred_genre
+    APP_USER ||--o{ NOTIFICATION : receives
+    APP_USER ||--o{ TITLE : submitted_by
+    TITLE ||--o{ RATING : rated_by
+    TITLE ||--o{ REVIEW : reviewed_in
+    TITLE ||--o{ LIST_ENTRY : listed_in
+    TITLE ||--o{ NOTIFICATION : triggers
+
+    TITLE {
+        bigint id PK
+        varchar name
+        text description
+        varchar poster_url
+        varchar format
+        varchar status
+        int release_year
+        varchar source_type
+        varchar source_playlist_id
+        varchar source_video_id
+        varchar moderation_status
+        text rejection_reason
+        boolean submitted_as_author
+        bigint submitted_by FK
+        numeric avg_rating
+        int rating_count
+        tsvector search_vector
+        timestamptz created_at
+    }
+    SEASON {
+        bigint id PK
+        bigint title_id FK
+        int number
+        varchar name
+        varchar source_playlist_id UK
+    }
+    EPISODE {
+        bigint id PK
+        bigint season_id FK
+        int number
+        varchar name
+        varchar youtube_video_id UK
+        int duration_sec
+        boolean available
+        boolean embeddable
+        varchar thumbnail_url
+        date published_at
+    }
+    GENRE {
+        int id PK
+        varchar name UK
+        varchar slug UK
+    }
+    TAG {
+        int id PK
+        varchar name UK
+        varchar slug UK
+    }
+    AUTHOR {
+        bigint id PK
+        varchar name
+        varchar youtube_channel_id UK
+        varchar channel_url
+    }
+    APP_USER {
+        bigint id PK
+        varchar email UK
+        varchar username UK
+        varchar password_hash
+        varchar role
+        timestamptz created_at
+    }
+    RATING {
+        bigint user_id PK
+        bigint title_id PK
+        smallint score
+        timestamptz updated_at
+    }
+    REVIEW {
+        bigint id PK
+        bigint user_id FK
+        bigint title_id FK
+        text body
+        timestamptz created_at
+    }
+    LIST_ENTRY {
+        bigint user_id PK
+        bigint title_id PK
+        varchar list_type
+        int last_episode
+        timestamptz updated_at
+    }
+    NOTIFICATION {
+        bigint id PK
+        bigint user_id FK
+        bigint title_id FK
+        varchar message
+        boolean is_read
+        timestamptz created_at
+    }
+    YOUTUBE_QUOTA_USAGE {
+        date usage_date PK
+        int units_used
+        timestamptz updated_at
+    }
